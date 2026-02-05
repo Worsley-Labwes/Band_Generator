@@ -1,0 +1,131 @@
+<!-- Step 3 Add Header -->
+ <%- include("partials/header.ejs")  %> 
+
+<div class="container">
+  <!-- Step 2 - If an adjective and noun are sent to this ejs file, 
+      Change the h1 to show the adjective and noun.
+      But when the user first goes on the website and there is no adjective and noun, 
+      Show the default h1 below -->
+  <% if(locals.adjective && locals.noun){ %>
+  <div class="band-name">
+    <%= adjective %> <%= noun %>
+  </div> 
+  <% } else { %>
+  <h1 class="welcome">🎸 Band Name Generator 🎸</h1>
+  <p style="font-size: 1.1rem; margin-bottom: 2rem; opacity: 0.9;">Create the perfect band name in seconds!</p>
+  <% } %>
+  
+  <div class="form-group">
+    <form action="/submit" method="POST" style="display: contents;">
+      <button type="submit">Generate Name</button>
+    </form>
+    <button type="button" class="btn-secondary" onclick="copyToClipboard()">Copy to Clipboard</button>
+  </div>
+
+  <div class="history" id="history" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h3>Recently Generated 🎭</h3>
+      <button type="button" class="delete-history-btn" onclick="clearHistory()">Clear All</button>
+    </div>
+    <ul class="history-list" id="historyList"></ul>
+  </div>
+</div>
+
+<div class="notification" id="notification"></div>
+
+<script>
+  // Initialize history from localStorage
+  let bandNameHistory = JSON.parse(localStorage.getItem('bandNameHistory')) || [];
+  
+  // Update history display
+  function updateHistoryDisplay() {
+    const historyDiv = document.getElementById('history');
+    const historyList = document.getElementById('historyList');
+    
+    if (bandNameHistory.length > 0) {
+      historyDiv.style.display = 'block';
+      historyList.innerHTML = bandNameHistory
+        .map((name, index) => `
+          <li class="history-item" onclick="copyName('${name}')">
+            <span>${name}</span>
+            <button type="button" class="copy-btn" onclick="event.stopPropagation(); copyToClipboard('${name}')">Copy</button>
+          </li>
+        `)
+        .join('');
+    } else {
+      historyDiv.style.display = 'none';
+    }
+  }
+  
+  // Copy function
+  function copyToClipboard(text) {
+    const bandName = text || document.querySelector('.band-name')?.innerText;
+    if (!bandName || bandName.trim() === '') {
+      showNotification('No band name to copy!');
+      return;
+    }
+    
+    navigator.clipboard.writeText(bandName).then(() => {
+      showNotification('Band name copied! 🎉');
+    }).catch(err => {
+      console.error('Failed to copy:', err);
+    });
+  }
+  
+  // Copy name from history
+  function copyName(name) {
+    navigator.clipboard.writeText(name).then(() => {
+      showNotification('Band name copied! 🎉');
+    });
+  }
+  
+  // Show notification
+  function showNotification(message) {
+    const notification = document.getElementById('notification');
+    notification.innerText = message;
+    notification.classList.add('show');
+    
+    setTimeout(() => {
+      notification.classList.remove('show');
+    }, 2000);
+  }
+  
+  // Track generated band names
+  function trackBandName() {
+    const bandName = document.querySelector('.band-name')?.innerText;
+    if (bandName && bandName.trim() !== '') {
+      // Remove duplicates and add to beginning
+      bandNameHistory = bandNameHistory.filter(name => name !== bandName);
+      bandNameHistory.unshift(bandName);
+      
+      // Keep only last 10
+      bandNameHistory = bandNameHistory.slice(0, 10);
+      
+      // Save to localStorage
+      localStorage.setItem('bandNameHistory', JSON.stringify(bandNameHistory));
+      updateHistoryDisplay();
+    }
+  }
+  
+  // Check if we just generated a name and track it
+  if (document.querySelector('.band-name')) {
+    trackBandName();
+  }
+  
+  // Clear all history
+  function clearHistory() {
+    if (confirm('Are you sure you want to delete all band names from history?')) {
+      bandNameHistory = [];
+      localStorage.removeItem('bandNameHistory');
+      updateHistoryDisplay();
+      showNotification('History cleared! 🗑️');
+    }
+  }
+  
+  // Initialize history on page load
+  updateHistoryDisplay();
+</script>
+
+<!-- Step 3 Add Footer -->
+ <%- include("partials/footer.ejs")  %> 
+ 
